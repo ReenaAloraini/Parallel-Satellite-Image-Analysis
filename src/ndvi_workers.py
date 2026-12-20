@@ -90,3 +90,15 @@ def work_reduction(task):
         my_veg += veg
         my_sum += s
     return my_veg, my_sum, 1
+
+
+# Stage 3: parallel NDVI with a reduction (no shared variables, no locks)
+# One task = one tile. The worker computes the NDVI of its tile and its own private
+# totals, then RETURNS everything. Only the main process writes the tile into the output
+# image and adds the totals, so no two processes ever write to the same data.
+def work_tile(task):
+    r, c, t = task
+    ndvi = tile_ndvi(task)
+    veg = int(np.count_nonzero(ndvi > VEG_THRESHOLD))   # private vegetation count
+    total = float(np.nansum(ndvi))                       # private NDVI sum
+    return r, c, ndvi, veg, total
